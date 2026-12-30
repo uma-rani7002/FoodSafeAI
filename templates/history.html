@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Scan History{% endblock %}
+
+{% block extra_css %}
+<style>
+.history-filters {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 20px; align-items: center;
+}
+.history-search {
+  flex: 1; min-width: 200px; position: relative;
+}
+.history-search input { padding-left: 36px; }
+.history-search .search-icon {
+  position: absolute; left: 12px; top: 50%;
+  transform: translateY(-50%); color: var(--color-text-muted);
+  pointer-events: none;
+}
+.filter-select { min-width: 160px; }
+
+/* History items */
+.history-card { background: var(--color-card); border-radius: var(--radius-md); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); overflow: hidden; }
+.history-item {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 20px; border-bottom: 1px solid var(--color-border);
+  transition: background 0.15s;
+}
+.history-item:last-child { border-bottom: none; }
+.history-item:hover { background: var(--color-surface); }
+
+.verdict-dot {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+}
+.vd-safe    { background: var(--color-safe); }
+.vd-caution { background: var(--color-caution); }
+.vd-unsafe  { background: var(--color-unsafe); }
+.vd-error   { background: var(--color-text-muted); }
+
+.history-item-info { flex: 1; min-width: 0; }
+.history-dish { font-weight: 700; font-size: 14px; color: var(--color-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.history-meta { font-size: 12px; color: var(--color-text-muted); margin-top: 3px; }
+
+.history-item-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+/* Empty state */
+.empty-history {
+  text-align: center; padding: 60px 24px;
+  color: var(--color-text-muted);
+}
+.empty-history svg { margin: 0 auto 16px; color: var(--color-border); }
+.empty-history h3 { font-size: 18px; margin-bottom: 8px; color: var(--color-heading); }
+.empty-history p  { font-size: 14px; }
+
+/* Pagination */
+.pagination { display: flex; justify-content: center; gap: 6px; margin-top: 20px; }
+.page-btn {
+  width: 36px; height: 36px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-border); background: var(--color-card);
+  color: var(--color-text); font-size: 13px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+}
+.page-btn:hover, .page-btn.active {
+  background: var(--color-primary); border-color: var(--color-primary); color: #fff;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-container-md animate-fadein">
+
+  <div class="section-header">
+    <h1 style="font-size:clamp(22px,3vw,30px);">
+      <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="var(--color-primary)" stroke-width="2" style="vertical-align:middle;margin-right:8px;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Scan History
+    </h1>
+    <p>Your personal food safety analysis records. Only you can see your history.</p>
+  </div>
+
+  {% if scans %}
+  <!-- Filters -->
+  <div class="history-filters">
+    <div class="history-search">
+      <svg class="search-icon" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" class="form-control history-search" id="history-search" placeholder="Search dish name…" oninput="filterHistory()" aria-label="Search scan history">
+    </div>
+    <select class="form-control filter-select" id="verdict-filter" onchange="filterHistory()" aria-label="Filter by verdict">
+      <option value="">All verdicts</option>
+      <option value="SAFE">Safe</option>
+      <option value="CAUTION">Caution</option>
+      <option value="UNSAFE">Unsafe</option>
+      <option value="ERROR">Error / Unavailable</option>
+    </select>
+    <span style="font-size:13px;color:var(--color-text-muted);" id="history-count">{{ scans | length }} records</span>
+  </div>
+
+  <div class="history-card" id="history-list">
+    {% for scan in scans %}
+    {% set s = scan.status | upper if scan.status else 'UNKNOWN' %}
+    <div class="history-item" data-dish="{{ scan.foodName | lower }}" data-verdict="{{ s }}">
+      <div class="verdict-dot {{ 'vd-safe' if s == 'SAFE' else ('vd-caution' if s == 'CAUTION' else ('vd-unsafe' if s == 'UNSAFE' else 'vd-error')) }}" title="{{ s }}"></div>
+      <div class="history-item-info">
+        <div class="history-dish">{{ scan.foodName or 'Unknown dish' }}</div>
+        <div class="history-meta">
+          {% if scan.timestamp %}
+            <svg width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="vertical-align:middle;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            {{ scan.timestamp.strftime('%d %b %Y, %I:%M %p') if scan.timestamp else '' }}
+            &nbsp;&bull;&nbsp;
+          {% endif %}
+          <span class="badge {% if s == 'SAFE' %}badge-safe{% elif s == 'CAUTION' %}badge-caution{% elif s == 'UNSAFE' %}badge-unsafe{% else %}badge-neutral{% endif %}" style="font-size:10px;padding:2px 8px;">
+            {{ s }}
+          </span>
+          {% if scan.inputMethod %}
+            &nbsp;&bull;&nbsp; {{ scan.inputMethod }}
+          {% endif %}
+        </div>
+        {% if scan.headline %}
+          <div style="font-size:12px;color:var(--color-text-muted);margin-top:3px;">{{ scan.headline }}</div>
+        {% endif %}
+      </div>
+      <div class="history-item-actions">
+        <a href="{{ url_for('view_scan', scan_id=scan._id | string) }}" class="btn btn-secondary btn-sm">View</a>
+        <form method="POST" action="{{ url_for('delete_scan', scan_id=scan._id | string) }}" style="display:inline;"
+              onsubmit="return confirm('Delete this scan? This cannot be undone.')">
+          <button type="submit" class="btn btn-sm" style="background:var(--sev-severe-bg);color:var(--sev-severe-text);border:none;" aria-label="Delete scan">
+            <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- No results after filter -->
+    <div id="no-filter-results" style="display:none;padding:32px;text-align:center;color:var(--color-text-muted);">
+      No scans match your search.
+    </div>
+  </div>
+
+  {% else %}
+  <!-- Empty state -->
+  <div class="history-card">
+    <div class="empty-history">
+      <svg width="56" height="56" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <h3>No scan history yet</h3>
+      <p>Your food safety analyses will appear here after your first scan.</p>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-primary" style="margin-top:16px;">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Scan Your First Dish
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterHistory() {
+  const search    = document.getElementById('history-search')?.value?.toLowerCase() || '';
+  const verdict   = document.getElementById('verdict-filter')?.value?.toUpperCase() || '';
+  const items     = document.querySelectorAll('#history-list .history-item');
+  const noResults = document.getElementById('no-filter-results');
+  let visible = 0;
+  items.forEach(item => {
+    const dish     = item.dataset.dish || '';
+    const itemVerdict = item.dataset.verdict || '';
+    const matchSearch  = !search  || dish.includes(search);
+    const matchVerdict = !verdict || itemVerdict === verdict;
+    const show = matchSearch && matchVerdict;
+    item.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  if (noResults) noResults.style.display = visible === 0 ? '' : 'none';
+  const countEl = document.getElementById('history-count');
+  if (countEl) countEl.textContent = visible + ' records';
+}
+</script>
+{% endblock %}

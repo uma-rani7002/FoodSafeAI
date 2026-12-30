@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+
+{% block content %}
+<div class="page-container-sm animate-fadein" style="text-align:center;padding-top:80px;padding-bottom:80px;">
+  <div style="font-size:72px;font-family:var(--font-heading);font-weight:900;color:var(--color-border);">{{ code }}</div>
+  <h1 style="font-size:24px;margin-bottom:12px;">{{ 'Page Not Found' if code == 404 else 'Server Error' }}</h1>
+  <p style="color:var(--color-text-muted);font-size:15px;max-width:400px;margin:0 auto 32px;">{{ message }}</p>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+    <a href="{{ url_for('home') }}"      class="btn btn-primary">Go Home</a>
+    <a href="javascript:history.back()" class="btn btn-secondary">Go Back</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+
+{% block extra_css %}
+<style>
+.reg-layout {
+  background: linear-gradient(135deg, #ECFDF5, #F4F8F7);
+  min-height: calc(100vh - var(--navbar-height));
+  padding: 40px 20px;
+}
+[data-theme="dark"] .reg-layout { background: linear-gradient(135deg, #022C22, #0A1A20); }
+.reg-card {
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--color-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  padding: 40px;
+  border: 1px solid var(--color-border);
+  animation: fadeIn 0.4s ease both;
+}
+.reg-header { margin-bottom: 32px; }
+.reg-title   { font-size: 26px; font-weight: 800; color: var(--color-heading); margin-bottom: 6px; }
+.reg-sub     { font-size: 14px; color: var(--color-text-muted); }
+
+/* Steps */
+.wizard-step { display: none; }
+.wizard-step.active { display: block; }
+
+/* Allergen grid */
+.allergen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-bottom: 24px; }
+.allergen-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 14px 10px; border-radius: var(--radius-md);
+  border: 2px solid var(--color-border); background: var(--color-card);
+  cursor: pointer; transition: all 0.2s; text-align: center;
+}
+.allergen-card:hover { border-color: var(--color-primary); background: var(--color-primary-pale); }
+.allergen-card.selected { border-color: var(--color-primary); background: var(--color-primary-light); }
+.allergen-card .a-icon { font-size: 26px; }
+.allergen-card .a-name { font-size: 11px; font-weight: 600; color: var(--color-text); }
+.allergen-card.selected .a-name { color: #065F46; }
+
+/* Allergy row */
+.allergy-row {
+  display: grid; grid-template-columns: 1.3fr 1.5fr auto;
+  gap: 10px; margin-bottom: 10px; align-items: center;
+}
+.allergy-row .btn-rm {
+  background: var(--sev-severe-bg); color: var(--sev-severe-text);
+  border: none; padding: 9px 12px; border-radius: var(--radius-sm);
+  cursor: pointer; font-weight: 700; font-size: 15px;
+}
+
+/* Dietary checkboxes */
+.diet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+.diet-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-border); background: var(--color-card);
+  cursor: pointer; transition: all 0.2s; font-size: 13px; font-weight: 500;
+}
+.diet-item:hover { border-color: var(--color-primary); background: var(--color-primary-pale); }
+.diet-item input[type="checkbox"] { display: none; }
+.diet-item .diet-check {
+  width: 18px; height: 18px; border-radius: 4px;
+  border: 2px solid var(--color-border); background: var(--color-card);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: all 0.2s;
+}
+.diet-item input:checked ~ .diet-check {
+  background: var(--color-primary); border-color: var(--color-primary);
+}
+.diet-item input:checked ~ .diet-check::after { content: '✓'; color: white; font-size: 11px; font-weight: 700; }
+
+/* Nav buttons */
+.step-nav {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--color-border);
+}
+
+/* Grid */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+@media (max-width: 600px) {
+  .reg-card { padding: 24px 20px; }
+  .allergen-grid { grid-template-columns: repeat(3, 1fr); }
+  .diet-grid { grid-template-columns: repeat(2, 1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+  .allergy-row { grid-template-columns: 1fr auto; }
+  .allergy-row select { grid-column: 1 / -1; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="reg-layout">
+  <div class="reg-card">
+    <div class="reg-header">
+      <h1 class="reg-title">Create your FoodSafeAI account</h1>
+      <p class="reg-sub">Set up your login credentials and personalize your allergen &amp; health profile.</p>
+    </div>
+
+    <!-- Step indicator -->
+    <div class="step-indicator" id="step-indicator" aria-label="Registration steps">
+      <div class="step-item active" id="step-ind-1">
+        <div class="step-num">1</div>
+        <div class="step-label">Account</div>
+      </div>
+      <div class="step-line" id="line-1-2"></div>
+      <div class="step-item" id="step-ind-2">
+        <div class="step-num">2</div>
+        <div class="step-label">Allergies</div>
+      </div>
+      <div class="step-line" id="line-2-3"></div>
+      <div class="step-item" id="step-ind-3">
+        <div class="step-num">3</div>
+        <div class="step-label">Preferences</div>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('register') }}" id="reg-form" novalidate>
+
+      <!-- STEP 1: Account Information -->
+      <div class="wizard-step active" id="step-1">
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="reg-name">Full name <span style="color:var(--color-unsafe)">*</span></label>
+            <input id="reg-name" class="form-control" type="text" name="name" required placeholder="e.g., Amrutha Sharma" autocomplete="name">
+          </div>
+          <div class="form-group">
+            <label for="reg-role">Role / Category</label>
+            <select id="reg-role" class="form-control" name="role">
+              <option value="Individual / Personal">Individual / Personal</option>
+              <option value="Employee">Employee</option>
+              <option value="Student">Student</option>
+              <option value="Guest / Visitor">Guest / Visitor</option>
+              <option value="Patient">Patient</option>
+              <option value="Caregiver">Caregiver</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email address <span style="color:var(--color-unsafe)">*</span></label>
+          <input id="reg-email" class="form-control" type="email" name="email" required placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="reg-password">Password <span style="color:var(--color-unsafe)">*</span></label>
+            <div class="input-group">
+              <input id="reg-password" class="form-control" type="password" name="password" required minlength="6" placeholder="Min. 6 characters" autocomplete="new-password">
+              <button type="button" class="input-icon" onclick="togglePwdVisibility('reg-password', this)" aria-label="Toggle password visibility" tabindex="-1">
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="reg-confirm-password">Confirm password <span style="color:var(--color-unsafe)">*</span></label>
+            <div class="input-group">
+              <input id="reg-confirm-password" class="form-control" type="password" required minlength="6" placeholder="Repeat password" autocomplete="new-password">
+              <button type="button" class="input-icon" onclick="togglePwdVisibility('reg-confirm-password', this)" aria-label="Toggle confirm password visibility" tabindex="-1">
+                <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="step1-error" class="alert alert-error" style="display:none;"></div>
+        <div class="step-nav">
+          <a href="{{ url_for('login') }}" class="btn btn-secondary">Already have an account?</a>
+          <button type="button" class="btn btn-primary" onclick="goStep(2)">
+            Continue <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: Allergies -->
+      <div class="wizard-step" id="step-2">
+        <div style="margin-bottom:20px;">
+          <h2 style="font-size:18px;margin-bottom:8px;">Select your allergens</h2>
+          <p style="font-size:14px;color:var(--color-text-muted);">Click to select allergens. You can set severity for each one below.</p>
+        </div>
+
+        <div class="allergen-grid" id="allergen-grid">
+          {% set allergens = [
+            ('Peanuts', '🥜'),
+            ('Tree Nuts', '🌰'),
+            ('Dairy / Milk', '🥛'),
+            ('Shellfish', '🦐'),
+            ('Gluten / Wheat', '🌾'),
+            ('Soy', '🫘'),
+            ('Eggs', '🥚'),
+            ('Sesame', '🌱'),
+            ('Fish', '🐟'),
+            ('Mustard', '🌭'),
+            ('Sulfites', '🍷'),
+            ('Lupin', '🌸')
+          ] %}
+          {% for name, icon in allergens %}
+          <div class="allergen-card" data-allergen="{{ name }}" onclick="toggleAllergen(this)" tabindex="0" role="button" aria-pressed="false">
+            <span class="a-icon">{{ icon }}</span>
+            <span class="a-name">{{ name }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <h3 style="font-size:15px;margin-bottom:12px;color:var(--color-heading);">Allergen severity settings</h3>
+          <div id="allergy-container"></div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="addAllergyRow('', '')">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add custom allergen
+          </button>
+        </div>
+
+        <div class="step-nav">
+          <button type="button" class="btn btn-secondary" onclick="goStep(1)">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            Back
+          </button>
+          <button type="button" class="btn btn-primary" onclick="goStep(3)">
+            Continue <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: Dietary Preferences -->
+      <div class="wizard-step" id="step-3">
+        <div style="margin-bottom:20px;">
+          <h2 style="font-size:18px;margin-bottom:8px;">Dietary preferences &amp; sensitivity</h2>
+          <p style="font-size:14px;color:var(--color-text-muted);">Select all that apply to your dietary requirements.</p>
+        </div>
+
+        <div class="form-group">
+          <label>Cross-contamination tolerance</label>
+          <select class="form-control" name="cross_contamination">
+            <option value="Strict (Cannot share fryers, grills, or utensils)">Strict — Cannot share fryers, grills, or utensils</option>
+            <option value="Moderate (Avoid direct contact, trace amounts okay)">Moderate — Avoid direct ingredient contact; trace amounts okay</option>
+            <option value="Low (Only direct large ingredients cause symptoms)">Low — Only direct consumption causes symptoms</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Dietary restrictions</label>
+          <div class="diet-grid">
+            {% for diet in ['Vegetarian','Vegan','Gluten-Free','Lactose-Free','Halal','Kosher','Jain (No Root Veg)','Low-Sodium','Diabetic-Friendly','Keto','Paleo','Raw Food'] %}
+            <label class="diet-item" tabindex="0">
+              <input type="checkbox" name="restrictions" value="{{ diet }}">
+              <span class="diet-check"></span>
+              <span>{{ diet }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="custom-restriction">Other restrictions <span style="font-weight:400;color:var(--color-text-muted)">(optional)</span></label>
+          <input id="custom-restriction" class="form-control" type="text" name="custom_restriction" placeholder="e.g., No MSG, Nightshade-free, Low FODMAP">
+        </div>
+
+        <div class="form-group">
+          <label for="reg-notes">Emergency / kitchen notes <span style="font-weight:400;color:var(--color-text-muted)">(optional)</span></label>
+          <textarea id="reg-notes" class="form-control" name="notes" rows="3" placeholder="e.g., Carries EpiPen. Allergic to raw tomatoes but cooked is fine. Severe dairy allergy — no shared utensils."></textarea>
+        </div>
+
+        <div class="alert alert-warning" style="font-size:13px;">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Your health profile is used to personalize AI analysis. It is never shared with third parties and is only sent to Gemini AI during food analysis. You can update it anytime.
+        </div>
+
+        <div class="step-nav">
+          <button type="button" class="btn btn-secondary" onclick="goStep(2)">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            Back
+          </button>
+          <button type="submit" class="btn btn-primary btn-lg" id="reg-submit-btn">
+            <span class="btn-label">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Create Account &amp; Go to Scanner
+            </span>
+            <span class="btn-spinner"></span>
+          </button>
+        </div>
+      </div>
+
+    </form>
+
+    <div style="text-align:center;margin-top:20px;font-size:13px;color:var(--color-text-muted);">
+      Already have an account? <a href="{{ url_for('login') }}" style="font-weight:600;color:var(--color-primary);">Log In</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentStep = 1;
+const selectedAllergens = new Set();
+
+function goStep(n) {
+  if (n === 2 && currentStep === 1 && !validateStep1()) return;
+  document.getElementById('step-' + currentStep).classList.remove('active');
+  document.getElementById('step-' + n).classList.add('active');
+  updateStepIndicator(n);
+  currentStep = n;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateStepIndicator(step) {
+  for (let i = 1; i <= 3; i++) {
+    const ind = document.getElementById('step-ind-' + i);
+    ind.classList.remove('active', 'done');
+    if (i < step)  ind.classList.add('done');
+    if (i === step) ind.classList.add('active');
+  }
+  const l1 = document.getElementById('line-1-2');
+  const l2 = document.getElementById('line-2-3');
+  if (l1) l1.classList.toggle('done', step > 1);
+  if (l2) l2.classList.toggle('done', step > 2);
+}
+
+function validateStep1() {
+  const errEl = document.getElementById('step1-error');
+  const name  = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pwd   = document.getElementById('reg-password').value;
+  const cpwd  = document.getElementById('reg-confirm-password').value;
+
+  errEl.style.display = 'none';
+  if (!name) { showErr('Please enter your full name.'); return false; }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showErr('Please enter a valid email address.'); return false; }
+  if (pwd.length < 6) { showErr('Password must be at least 6 characters.'); return false; }
+  if (pwd !== cpwd)   { showErr('Passwords do not match.'); return false; }
+  return true;
+
+  function showErr(msg) {
+    errEl.textContent = msg;
+    errEl.style.display = 'flex';
+  }
+}
+
+function toggleAllergen(card) {
+  const name = card.dataset.allergen;
+  if (card.classList.toggle('selected')) {
+    card.setAttribute('aria-pressed', 'true');
+    selectedAllergens.add(name);
+    addAllergyRow(name, 'Moderate');
+  } else {
+    card.setAttribute('aria-pressed', 'false');
+    selectedAllergens.delete(name);
+    removeAllergyRowByName(name);
+  }
+}
+
+// Allow keyboard activation of allergen cards
+document.querySelectorAll('.allergen-card').forEach(card => {
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleAllergen(card); }
+  });
+});
+
+function addAllergyRow(name, sev) {
+  const container = document.getElementById('allergy-container');
+  if (!container) return;
+  const row = document.createElement('div');
+  row.className = 'allergy-row';
+  row.setAttribute('data-allergen-name', name);
+  const sevVal = sev || '';
+  row.innerHTML = `
+    <input type="text" class="form-control" name="allergen_name[]"
+      value="${escHtml(name)}" placeholder="Allergen name" autocomplete="off"
+      oninput="this.parentElement.setAttribute('data-allergen-name', this.value)">
+    <select class="form-control" name="allergen_severity[]">
+      <option value="Mild (Minor discomfort)"${sevVal.includes('Mild') ? ' selected':''}>Mild — Minor discomfort</option>
+      <option value="Moderate (Hives / Digestive distress)"${!sevVal || sevVal.includes('Moderate') ? ' selected':''}>Moderate — Hives / Digestive</option>
+      <option value="Severe (Anaphylactic / Life-threatening)"${sevVal.includes('Severe') ? ' selected':''}>Severe — Anaphylactic / Life-threatening</option>
+    </select>
+    <button type="button" class="btn-rm" onclick="removeAllergyRow(this, '${escHtml(name)}')" aria-label="Remove">&times;</button>`;
+  container.appendChild(row);
+}
+
+function removeAllergyRow(btn, name) {
+  btn.parentElement.remove();
+  if (name) {
+    selectedAllergens.delete(name);
+    const card = document.querySelector(`.allergen-card[data-allergen="${CSS.escape(name)}"]`);
+    if (card) { card.classList.remove('selected'); card.setAttribute('aria-pressed','false'); }
+  }
+}
+
+function removeAllergyRowByName(name) {
+  const rows = document.querySelectorAll('#allergy-container .allergy-row');
+  rows.forEach(r => {
+    if (r.getAttribute('data-allergen-name') === name) r.remove();
+  });
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(s));
+  return d.innerHTML;
+}
+
+function togglePwdVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const isText = input.type === 'text';
+  input.type = isText ? 'password' : 'text';
+  btn.innerHTML = isText
+    ? `<svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`
+    : `<svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+}
+
+document.getElementById('reg-form').addEventListener('submit', function() {
+  document.getElementById('reg-submit-btn').classList.add('loading');
+});
+</script>
+{% endblock %}

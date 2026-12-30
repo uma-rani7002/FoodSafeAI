@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+{% block title %}Edit Health Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+.edit-layout {
+  background: linear-gradient(135deg, #ECFDF5, #F4F8F7);
+  min-height: calc(100vh - var(--navbar-height));
+  padding: 40px 20px;
+}
+[data-theme="dark"] .edit-layout { background: linear-gradient(135deg, #022C22, #0A1A20); }
+.edit-card {
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--color-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  padding: 40px;
+  border: 1px solid var(--color-border);
+  animation: fadeIn 0.4s ease both;
+}
+.edit-header {
+  display: flex; align-items: center; gap: 16px;
+  margin-bottom: 32px; padding-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+.edit-avatar {
+  width: 60px; height: 60px; border-radius: 50%;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-heading); font-size: 24px; font-weight: 800;
+  flex-shrink: 0;
+}
+.edit-header-info h1 { font-size: 22px; color: var(--color-heading); margin-bottom: 4px; }
+.edit-header-info p  { font-size: 13px; color: var(--color-text-muted); }
+
+.form-section {
+  margin-bottom: 28px; padding-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+.form-section:last-of-type { border-bottom: none; }
+.form-section-title {
+  font-size: 13px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.6px; color: var(--color-text-muted); margin-bottom: 18px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* Allergen quick-add chips */
+.allergen-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.allergen-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--color-surface); border: 1.5px solid var(--color-border);
+  padding: 6px 12px; border-radius: var(--radius-full);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: all 0.2s; color: var(--color-text);
+}
+.allergen-chip:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-pale);
+  color: var(--color-primary-dark);
+}
+
+/* Allergy rows */
+#allergy-container .allergy-row {
+  display: grid; grid-template-columns: 1.3fr 1.5fr auto;
+  gap: 10px; margin-bottom: 10px; align-items: center;
+}
+.btn-rm {
+  background: var(--sev-severe-bg); color: var(--sev-severe-text);
+  border: none; padding: 9px 13px; border-radius: var(--radius-sm);
+  cursor: pointer; font-weight: 700; font-size: 15px;
+  transition: all 0.2s;
+}
+.btn-rm:hover { background: var(--color-unsafe); color: white; }
+
+/* Diet checkboxes */
+.diet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.diet-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 12px; border-radius: var(--radius-sm);
+  border: 1.5px solid var(--color-border); background: var(--color-card);
+  cursor: pointer; font-size: 13px; font-weight: 500;
+  transition: all 0.2s;
+}
+.diet-item:hover { border-color: var(--color-primary); background: var(--color-primary-pale); }
+.diet-item input[type="checkbox"] { display: none; }
+.diet-check {
+  width: 17px; height: 17px; border-radius: 4px;
+  border: 2px solid var(--color-border); background: var(--color-card);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: all 0.2s;
+}
+.diet-item input:checked ~ .diet-check { background: var(--color-primary); border-color: var(--color-primary); }
+.diet-item input:checked ~ .diet-check::after { content: '✓'; color: white; font-size: 10px; font-weight: 700; }
+
+.form-actions {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 600px) {
+  .edit-card { padding: 24px 20px; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .diet-grid { grid-template-columns: repeat(2, 1fr); }
+  #allergy-container .allergy-row { grid-template-columns: 1fr auto; }
+  #allergy-container .allergy-row select { grid-column: 1; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="edit-layout">
+  <div class="edit-card">
+    <!-- Header -->
+    <div class="edit-header">
+      <div class="edit-avatar" aria-hidden="true">{{ (user.name or 'U')[0].upper() }}</div>
+      <div class="edit-header-info">
+        <h1>Edit Health Profile</h1>
+        <p>Update your allergen profile and dietary preferences. Changes are saved immediately.</p>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('edit_profile') }}" id="edit-form" novalidate>
+
+      <!-- Basic Information -->
+      <div class="form-section">
+        <div class="form-section-title">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Basic Information
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="edit-name">Full name <span style="color:var(--color-unsafe)">*</span></label>
+            <input id="edit-name" class="form-control" type="text" name="name" required
+              value="{{ user.name or '' }}" placeholder="Your full name" autocomplete="name">
+          </div>
+          <div class="form-group">
+            <label for="edit-role">Role / Category</label>
+            <select id="edit-role" class="form-control" name="role">
+              {% set roles = ['Individual / Personal', 'Employee', 'Student', 'Guest / Visitor', 'Patient', 'Caregiver'] %}
+              {% for r in roles %}
+                <option value="{{ r }}" {{ 'selected' if (user.role or '') == r }}>{{ r }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Allergies -->
+      <div class="form-section">
+        <div class="form-section-title">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Allergies &amp; Severity
+        </div>
+        <div style="font-size:12px;color:var(--color-text-muted);margin-bottom:10px;">Quick-add common allergens:</div>
+        <div class="allergen-chips">
+          {% for item, icon in [('Peanuts','🥜'),('Tree Nuts','🌰'),('Dairy / Milk','🥛'),('Shellfish','🦐'),('Gluten / Wheat','🌾'),('Soy','🫘'),('Eggs','🥚'),('Sesame','🌱'),('Fish','🐟'),('Mustard','🌭')] %}
+            <button type="button" class="allergen-chip" onclick="addAllergyRow('{{ item }}', '')">
+              {{ icon }} {{ item }}
+            </button>
+          {% endfor %}
+        </div>
+
+        <div id="allergy-container">
+          {% if user.allergies %}
+            {% for a in user.allergies %}
+              {% set sev = a.severity if a is mapping else 'Moderate (Hives / Digestive distress)' %}
+              {% set aname = a.name if a is mapping else a %}
+              <div class="allergy-row">
+                <input type="text" class="form-control" name="allergen_name[]"
+                  value="{{ aname }}" placeholder="Allergen name" autocomplete="off">
+                <select class="form-control" name="allergen_severity[]">
+                  <option value="Mild (Minor discomfort)"{{ ' selected' if 'Mild' in sev }}>Mild — Minor discomfort</option>
+                  <option value="Moderate (Hives / Digestive distress)"{{ ' selected' if 'Moderate' in sev }}>Moderate — Hives / Digestive</option>
+                  <option value="Severe (Anaphylactic / Life-threatening)"{{ ' selected' if 'Severe' in sev }}>Severe — Anaphylactic / Life-threatening</option>
+                </select>
+                <button type="button" class="btn-rm" onclick="this.parentElement.remove()" aria-label="Remove allergen">&times;</button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-sm" onclick="addAllergyRow('', '')" style="margin-top:4px;">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add allergen
+        </button>
+      </div>
+
+      <!-- Cross-contamination -->
+      <div class="form-section">
+        <div class="form-section-title">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+          Cross-contamination Tolerance
+        </div>
+        {% set cc = user.crossContamination or '' %}
+        <select class="form-control" name="cross_contamination">
+          <option value="Strict (Cannot share fryers, grills, or utensils)"{{ ' selected' if 'Strict' in cc }}>
+            Strict — Cannot share fryers, grills, or utensils
+          </option>
+          <option value="Moderate (Avoid direct contact, trace amounts okay)"{{ ' selected' if 'Moderate' in cc }}>
+            Moderate — Avoid direct ingredient contact; trace amounts okay
+          </option>
+          <option value="Low (Only direct large ingredients cause symptoms)"{{ ' selected' if 'Low' in cc }}>
+            Low — Only direct consumption causes symptoms
+          </option>
+        </select>
+      </div>
+
+      <!-- Dietary Restrictions -->
+      <div class="form-section">
+        <div class="form-section-title">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 2h18M3 6h18M3 10h18M3 14h18M3 18h18"/></svg>
+          Dietary Restrictions
+        </div>
+        {% set existing_res = user.dietaryRestrictions or [] %}
+        <div class="diet-grid">
+          {% for diet in ['Vegetarian','Vegan','Gluten-Free','Lactose-Free','Halal','Kosher','Jain (No Root Veg)','Low-Sodium','Diabetic-Friendly','Keto','Paleo','Raw Food'] %}
+          <label class="diet-item" tabindex="0">
+            <input type="checkbox" name="restrictions" value="{{ diet }}" {{ 'checked' if diet in existing_res }}>
+            <span class="diet-check"></span>
+            <span>{{ diet }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="form-group" style="margin-top:14px;margin-bottom:0;">
+          <label for="edit-custom-restriction">Other restrictions</label>
+          <input id="edit-custom-restriction" class="form-control" type="text" name="custom_restriction"
+            placeholder="e.g., No MSG, Keto, Low FODMAP (comma-separated)">
+        </div>
+      </div>
+
+      <!-- Emergency Notes -->
+      <div class="form-section" style="border-bottom:none;padding-bottom:0;">
+        <div class="form-section-title">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Emergency / Kitchen Notes
+        </div>
+        <textarea class="form-control" name="notes" rows="3"
+          placeholder="e.g., Carries EpiPen. Allergic to raw tomatoes but cooked is fine.">{{ user.notes or '' }}</textarea>
+      </div>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <a href="{{ url_for('view_profile') }}" class="btn btn-secondary">
+          <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          Cancel
+        </a>
+        <button type="submit" class="btn btn-primary btn-lg" id="save-btn">
+          <span class="btn-label">
+            <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Save Profile
+          </span>
+          <span class="btn-spinner"></span>
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function addAllergyRow(name, sev) {
+  const container = document.getElementById('allergy-container');
+  if (!container) return;
+  const row = document.createElement('div');
+  row.className = 'allergy-row';
+  const sevVal = sev || '';
+  row.innerHTML = `
+    <input type="text" class="form-control" name="allergen_name[]"
+      value="${escHtml(name || '')}" placeholder="Allergen name" autocomplete="off">
+    <select class="form-control" name="allergen_severity[]">
+      <option value="Mild (Minor discomfort)"${sevVal.includes('Mild') ? ' selected':''}>Mild — Minor discomfort</option>
+      <option value="Moderate (Hives / Digestive distress)"${(!sevVal || sevVal.includes('Moderate')) ? ' selected':''}>Moderate — Hives / Digestive</option>
+      <option value="Severe (Anaphylactic / Life-threatening)"${sevVal.includes('Severe') ? ' selected':''}>Severe — Anaphylactic / Life-threatening</option>
+    </select>
+    <button type="button" class="btn-rm" onclick="this.parentElement.remove()" aria-label="Remove">&times;</button>`;
+  container.appendChild(row);
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.appendChild(document.createTextNode(s));
+  return d.innerHTML;
+}
+
+document.getElementById('edit-form').addEventListener('submit', function(e) {
+  const name = document.getElementById('edit-name').value.trim();
+  if (!name) {
+    e.preventDefault();
+    showToast('Please enter your full name.', 'error');
+    document.getElementById('edit-name').focus();
+    return;
+  }
+  document.getElementById('save-btn').classList.add('loading');
+});
+</script>
+{% endblock %}

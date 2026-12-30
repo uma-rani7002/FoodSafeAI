@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}My Health Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+.profile-header-card {
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-lg);
+}
+.profile-avatar-lg {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  border: 3px solid rgba(255,255,255,0.4);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-heading);
+  font-size: 32px; font-weight: 800;
+  color: #fff;
+  flex-shrink: 0;
+}
+.profile-header-info h1 { font-size: 24px; margin-bottom: 4px; color: #fff; }
+.profile-header-info .role-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,0.2); border-radius: var(--radius-full);
+  padding: 4px 12px; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.9);
+  margin-bottom: 8px;
+}
+.profile-header-info .email { font-size: 13px; opacity: 0.85; }
+
+.info-section { margin-bottom: 24px; }
+.info-section-title {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--color-text-muted); margin-bottom: 14px;
+}
+.info-row {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 0; border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+}
+.info-row:last-child { border-bottom: none; }
+.info-row-label { width: 180px; flex-shrink: 0; font-weight: 600; color: var(--color-text-muted); }
+.info-row-val { flex: 1; color: var(--color-text); }
+
+.empty-state {
+  text-align: center; padding: 32px 20px;
+  color: var(--color-text-muted); font-size: 14px;
+}
+.empty-state svg { margin: 0 auto 12px; color: var(--color-border); }
+
+.section-actions {
+  display: flex; gap: 12px; justify-content: flex-end;
+  margin-top: 20px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-container-md animate-fadein">
+
+  <!-- Profile Header -->
+  <div class="profile-header-card">
+    <div class="profile-avatar-lg" aria-hidden="true">
+      {{ (user.name or 'U')[0].upper() }}
+    </div>
+    <div class="profile-header-info">
+      <h1>{{ user.name or 'Unknown User' }}</h1>
+      <div class="role-badge">
+        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        {{ user.role or 'Individual / Personal' }}
+      </div>
+      <div class="email">{{ user.email }}</div>
+    </div>
+    <div style="margin-left:auto;">
+      <a href="{{ url_for('edit_profile') }}" class="btn" style="background:rgba(255,255,255,0.2);color:#fff;border:1.5px solid rgba(255,255,255,0.4);">
+        <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Edit Profile
+      </a>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+    <!-- Allergies Card -->
+    <div class="card card-padded" style="grid-column:1/-1;">
+      <div class="info-section-title">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:5px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Allergies &amp; Severity
+      </div>
+      {% if user.allergies %}
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          {% for a in user.allergies %}
+            {% set sev = a.severity if a is mapping else 'Moderate' %}
+            {% set name = a.name if a is mapping else a %}
+            <div style="background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:12px 16px;min-width:160px;">
+              <div style="font-weight:700;font-size:14px;margin-bottom:6px;color:var(--color-heading);">{{ name }}</div>
+              <span class="badge {% if 'Severe' in sev %}badge-unsafe{% elif 'Mild' in sev %}badge-sev-mild{% else %}badge-caution{% endif %}">
+                {{ sev.split(' ')[0] }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <p>No allergies registered. <a href="{{ url_for('edit_profile') }}">Add allergies</a> to get personalized analysis.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Dietary Restrictions -->
+    <div class="card card-padded">
+      <div class="info-section-title">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:5px;"><path d="M3 2h18M3 6h18M3 10h18M3 14h18M3 18h18"/></svg>
+        Dietary Restrictions
+      </div>
+      {% if user.dietaryRestrictions %}
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          {% for r in user.dietaryRestrictions %}
+            <span class="badge badge-primary">{{ r }}</span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color:var(--color-text-muted);font-size:14px;">No dietary restrictions set.</p>
+      {% endif %}
+    </div>
+
+    <!-- Cross-contamination & Notes -->
+    <div class="card card-padded">
+      <div class="info-section-title">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:5px;"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        Safety Settings
+      </div>
+      <div class="info-row" style="padding-top:0;">
+        <div class="info-row-label">Cross-contamination</div>
+        <div class="info-row-val">
+          {% set cc = user.crossContamination or '' %}
+          <span class="badge {% if 'Strict' in cc %}badge-unsafe{% elif 'Moderate' in cc %}badge-caution{% else %}badge-safe{% endif %}">
+            {{ cc.split(' ')[0] if cc else 'Not set' }}
+          </span>
+          {% if cc %}
+            <span style="font-size:13px;color:var(--color-text-muted);margin-left:8px;">{{ cc }}</span>
+          {% endif %}
+        </div>
+      </div>
+      <div class="info-row">
+        <div class="info-row-label">Emergency notes</div>
+        <div class="info-row-val">
+          {% if user.notes %}
+            <span style="font-size:14px;">{{ user.notes }}</span>
+          {% else %}
+            <span style="color:var(--color-text-muted);">No emergency notes added.</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="section-actions" style="margin-top:24px;">
+    <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Scan a Dish
+    </a>
+    <a href="{{ url_for('edit_profile') }}" class="btn btn-outline">
+      <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Edit Profile
+    </a>
+  </div>
+
+</div>
+{% endblock %}

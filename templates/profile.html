@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FoodSafe AI - Create / Edit Profile</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; margin: 0; padding: 30px; color: #1e293b; }
+        .card { max-width: 720px; margin: auto; background: #fff; padding: 32px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.07); }
+        h1 { margin-top: 0; color: #0f172a; font-size: 24px; }
+        .subtitle { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+        .section { margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid #e2e8f0; }
+        label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; color: #334155; }
+        input[type="text"], select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; box-sizing: border-box; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .chip { background: #e2e8f0; border: none; padding: 6px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; transition: 0.2s; }
+        .chip:hover { background: #cbd5e1; }
+        .allergy-row { display: grid; grid-template-columns: 1.4fr 1.2fr auto; gap: 10px; margin-bottom: 10px; align-items: center; }
+        .btn-remove { background: #fee2e2; color: #b91c1c; border: none; padding: 9px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-add { background: #eff6ff; color: #1d4ed8; border: 1px dashed #93c5fd; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
+        .checkbox-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+        .checkbox-item { display: flex; align-items: center; gap: 6px; font-weight: normal; font-size: 14px; }
+        .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; }
+        .btn-submit { background: #16a34a; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .btn-submit:hover { background: #15803d; }
+        .btn-cancel { color: #64748b; text-decoration: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>{{ 'Edit Health & Allergy Profile' if edit_user else 'Create FoodSafe Profile' }}</h1>
+    <p class="subtitle">Specify your allergens and reaction severity so Gemini can accurately evaluate dish risks and cross-contamination.</p>
+
+    <form method="POST" action="/profile">
+        {% if edit_user %}
+            <input type="hidden" name="user_id" value="{{ edit_user._id }}">
+        {% endif %}
+
+        <!-- Basic Info -->
+        <div class="section grid-2">
+            <div>
+                <label>Full Name *</label>
+                <input type="text" name="name" required placeholder="e.g., Amrutha" value="{{ edit_user.name if edit_user else '' }}">
+            </div>
+            <div>
+                <label>Role / Category</label>
+                <select name="role">
+                    {% set current_role = edit_user.role if edit_user else 'Employee' %}
+                    <option value="Employee" {{ 'selected' if current_role == 'Employee' }}>Employee</option>
+                    <option value="Student" {{ 'selected' if current_role == 'Student' }}>Student</option>
+                    <option value="Guest / Visitor" {{ 'selected' if current_role == 'Guest / Visitor' }}>Guest / Visitor</option>
+                    <option value="Patient" {{ 'selected' if current_role == 'Patient' }}>Patient</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Allergies & Extent of Effect -->
+        <div class="section">
+            <label>Allergies & Extent of Effect (Severity)</label>
+            <div style="font-size: 12px; color: #64748b; margin-bottom: 8px;">Quick-add common allergens:</div>
+            <div class="chips">
+                {% for item in ['Peanuts', 'Tree Nuts (Cashew/Almond)', 'Dairy / Milk', 'Shellfish', 'Gluten / Wheat', 'Soy', 'Eggs', 'Sesame'] %}
+                    <button type="button" class="chip" onclick="addAllergyRow('{{ item }}', 'Moderate')">+ {{ item }}</button>
+                {% endfor %}
+            </div>
+
+            <div id="allergy-container">
+                {% if edit_user and edit_user.allergies %}
+                    {% for a in edit_user.allergies %}
+                        <div class="allergy-row">
+                            <input type="text" name="allergen_name[]" value="{{ a.name if a is mapping else a }}" placeholder="Allergen name">
+                            <select name="allergen_severity[]">
+                                {% set sev = a.severity if a is mapping else 'Moderate' %}
+                                <option value="Mild (Minor discomfort)" {{ 'selected' if 'Mild' in sev }}>Mild (Minor discomfort)</option>
+                                <option value="Moderate (Hives / Digestive distress)" {{ 'selected' if 'Moderate' in sev }}>Moderate (Hives / Digestive distress)</option>
+                                <option value="Severe (Anaphylactic / Life-threatening)" {{ 'selected' if 'Severe' in sev }}>Severe (Anaphylactic / Life-threatening)</option>
+                            </select>
+                            <button type="button" class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="allergy-row">
+                        <input type="text" name="allergen_name[]" placeholder="e.g., Peanuts">
+                        <select name="allergen_severity[]">
+                            <option value="Mild (Minor discomfort)">Mild (Minor discomfort)</option>
+                            <option value="Moderate (Hives / Digestive distress)" selected>Moderate (Hives / Digestive distress)</option>
+                            <option value="Severe (Anaphylactic / Life-threatening)">Severe (Anaphylactic / Life-threatening)</option>
+                        </select>
+                        <button type="button" class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                {% endif %}
+            </div>
+            <button type="button" class="btn-add" onclick="addAllergyRow('', 'Moderate')">+ Add Another Allergen</button>
+        </div>
+
+        <!-- Cross-Contamination Sensitivity -->
+        <div class="section">
+            <label>Cross-Contamination Sensitivity</label>
+            <select name="cross_contamination">
+                {% set cc = edit_user.crossContamination if edit_user else 'Strict' %}
+                <option value="Strict (Cannot share fryers, grills, or utensils)" {{ 'selected' if 'Strict' in cc }}>Strict — Cannot share fryers, grills, or utensils</option>
+                <option value="Moderate (Avoid direct contact, trace amounts okay)" {{ 'selected' if 'Moderate' in cc }}>Moderate — Avoid direct ingredient contact; trace amounts okay</option>
+                <option value="Low (Only direct large ingredients cause symptoms)" {{ 'selected' if 'Low' in cc }}>Low — Only direct consumption causes symptoms</option>
+            </select>
+        </div>
+
+        <!-- Dietary Restrictions -->
+        <div class="section">
+            <label>Dietary Preferences & Restrictions</label>
+            {% set existing_res = edit_user.dietaryRestrictions if edit_user else [] %}
+            <div class="checkbox-grid">
+                {% for diet in ['Vegetarian', 'Vegan', 'Gluten-Free', 'Lactose-Free', 'Halal', 'Kosher', 'Jain (No Root Veg)', 'Low-Sodium', 'Diabetic-Friendly'] %}
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="restrictions" value="{{ diet }}" {{ 'checked' if diet in existing_res }}>
+                        {{ diet }}
+                    </label>
+                {% endfor %}
+            </div>
+            <input type="text" name="custom_restriction" placeholder="Other restrictions (comma-separated, e.g., No MSG, Keto)" style="margin-top: 10px;">
+        </div>
+
+        <!-- Additional Medical / Emergency Notes -->
+        <div>
+            <label>Emergency / Kitchen Notes (Optional)</label>
+            <textarea name="notes" rows="2" placeholder="e.g., Carries EpiPen; allergic to raw tomatoes but cooked is fine">{{ edit_user.notes if edit_user else '' }}</textarea>
+        </div>
+
+        <div class="actions">
+            <a href="/" class="btn-cancel">&larr; Back to Scanner</a>
+            <button type="submit" class="btn-submit">Save Profile & Continue</button>
+        </div>
+    </form>
+</div>
+
+<script>
+function addAllergyRow(name = '', severity = 'Moderate') {
+    const container = document.getElementById('allergy-container');
+    const row = document.createElement('div');
+    row.className = 'allergy-row';
+    row.innerHTML = `
+        <input type="text" name="allergen_name[]" value="${name}" placeholder="Allergen name">
+        <select name="allergen_severity[]">
+            <option value="Mild (Minor discomfort)" ${severity === 'Mild' ? 'selected' : ''}>Mild (Minor discomfort)</option>
+            <option value="Moderate (Hives / Digestive distress)" ${severity === 'Moderate' ? 'selected' : ''}>Moderate (Hives / Digestive distress)</option>
+            <option value="Severe (Anaphylactic / Life-threatening)" ${severity === 'Severe' ? 'selected' : ''}>Severe (Anaphylactic / Life-threatening)</option>
+        </select>
+        <button type="button" class="btn-remove" onclick="this.parentElement.remove()">✕</button>
+    `;
+    container.appendChild(row);
+}
+</script>
+</body>
+</html>

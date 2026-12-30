@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FoodSafe AI</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f4f8; margin: 0; padding: 30px; color: #1e293b; }
+        .card { max-width: 650px; margin: auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.07); }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+        .topbar h1 { margin: 0; font-size: 24px; color: #0f172a; }
+        .profile-actions { display: flex; gap: 8px; align-items: center; }
+        .btn-sm { padding: 6px 12px; border-radius: 6px; font-size: 13px; text-decoration: none; font-weight: 600; }
+        .btn-new { background: #2563eb; color: white; }
+        .btn-edit { background: #e2e8f0; color: #334155; }
+        .profile-summary { background: #f8fafc; border: 1px solid #e2e8f0; padding: 14px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: 600; margin: 3px 3px 3px 0; }
+        .sev-severe { background: #fee2e2; color: #b91c1c; }
+        .sev-moderate { background: #fef3c7; color: #b45309; }
+        .sev-mild { background: #e0f2fe; color: #0369a1; }
+        .diet-badge { background: #dcfce7; color: #15803d; }
+        label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 14px; }
+        input[type="text"], input[type="file"] { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+        .btn-analyze { width: 100%; margin-top: 20px; padding: 12px; background: #16a34a; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .btn-analyze:hover { background: #15803d; }
+        select.switcher { padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="topbar">
+        <h1>FoodSafe AI</h1>
+        <div class="profile-actions">
+            {% if all_users and all_users|length > 1 %}
+                <select class="switcher" onchange="window.location.href='/switch_user/' + this.value">
+                    {% for u in all_users %}
+                        <option value="{{ u._id }}" {{ 'selected' if u._id == user._id }}>{{ u.name }} ({{ u.role }})</option>
+                    {% endfor %}
+                </select>
+            {% endif %}
+            <a href="/profile?edit={{ user._id }}" class="btn-sm btn-edit">Edit Profile</a>
+            <a href="/profile" class="btn-sm btn-new">+ Create Profile</a>
+        </div>
+    </div>
+
+    <div class="profile-summary">
+        <div><strong>Active Profile:</strong> {{ user.name }} ({{ user.role or 'Employee' }})</div>
+        <div style="margin-top: 6px;">
+            <strong>Allergies & Severity:</strong>
+            {% if user.allergies %}
+                {% for a in user.allergies %}
+                    {% set a_name = a.name if a is mapping else a %}
+                    {% set a_sev = a.severity if a is mapping else 'Moderate' %}
+                    <span class="badge {{ 'sev-severe' if 'Severe' in a_sev else ('sev-mild' if 'Mild' in a_sev else 'sev-moderate') }}">
+                        {{ a_name }} &bull; {{ a_sev.split(' ')[0] }}
+                    </span>
+                {% endfor %}
+            {% else %}
+                <span>None</span>
+            {% endif %}
+        </div>
+        <div style="margin-top: 6px;">
+            <strong>Dietary Restrictions:</strong>
+            {% if user.dietaryRestrictions %}
+                {% for r in user.dietaryRestrictions %}
+                    <span class="badge diet-badge">{{ r }}</span>
+                {% endfor %}
+            {% else %}
+                <span>None</span>
+            {% endif %}
+        </div>
+        <div style="margin-top: 6px; font-size: 13px; color: #475569;">
+            <strong>Cross-Contamination:</strong> {{ user.crossContamination or 'Strict' }}
+        </div>
+    </div>
+
+    <form method="POST" action="/" enctype="multipart/form-data">
+        <label>Dish or Menu Item Name:</label>
+        <input type="text" name="food_name" placeholder="e.g., Paneer Butter Masala, Pad Thai, Caesar Salad">
+
+        <label>Upload Menu or Dish Photo (Optional):</label>
+        <input type="file" name="image_file" accept="image/*">
+
+        <button type="submit" class="btn-analyze">Analyze Food Safety</button>
+    </form>
+</div>
+</body>
+</html>
